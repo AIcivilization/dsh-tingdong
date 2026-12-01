@@ -7,6 +7,7 @@ test('本机 Ming 只在 Apple 芯片、macOS 14 以上可用', () => {
   assert.equal(mingUnsupported('darwin', 'arm64', '23.1.0'), undefined)
   assert.match(mingUnsupported('darwin', 'x64', '23.1.0'), /Apple 芯片/)
   assert.match(mingUnsupported('linux', 'arm64', '6.1'), /Apple 芯片/)
+  assert.match(mingUnsupported('win32', 'x64', '10.0.26100'), /Windows 上暂时/)
   assert.match(mingUnsupported('darwin', 'arm64', '22.6.0'), /macOS 14/)
 })
 

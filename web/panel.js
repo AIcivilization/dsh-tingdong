@@ -24,8 +24,16 @@ const ico = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I
 
 // ———————————————————— 路由 ————————————————————
 
+let jumpNew = '' // 从 #/new/<type> 进来：展开后滚到那里一次
 function route() {
   const h = location.hash.replace(/^#/, '')
+  const n = /^\/new\/(audio|doc)$/.exec(h)
+  if (n) {
+    store.set('newType', n[1])
+    jumpNew = n[1]
+    history.replaceState(null, '', '#/')
+    return { view: 'library' }
+  }
   if (h === '/today') return { view: 'today' }
   const m = /^\/l\/([a-z0-9-]+)(?:\/(\w+))?/.exec(h)
   return m ? { view: 'lesson', id: m[1], tab: m[2] || 'overview' } : { view: 'library' }
@@ -146,7 +154,6 @@ async function render(soft = false) {
 
 function renderLibrary() {
   const st = S.status || {}
-  const canImport = !S.status || st.ffmpeg
   const groups = new Map()
   for (const l of S.lessons) {
     const g = l.group || ''
@@ -167,14 +174,14 @@ function renderLibrary() {
 
   app.innerHTML = `
     <div id="todayCard">${todayCard(S.today)}</div>
-    ${canImport ? `
-      <div class="section-title">新建 <span class="n">做好的同时也是一节听力课，成品都能下载到本地</span></div>
-      <div class="flows">
-        ${flow('audio', 'audio', ['英文音频', '带时间的字幕', '中文配音'], '识别出每一句英文和它的时间，导出字幕；再按同样的时间生成中文音频', '导入音频')}
-        ${flow('doc', 'doc', ['文档 / 文字', '朗读音频', '下载到本地'], 'PDF、Word、EPUB、TXT 或粘贴的文字，AI 朗读成 MP3，单课或整篇下载', '文档转音频')}
-      </div>
-      <div id="newPanel"></div>
-      <div id="jobs"></div>` : `<div class="card small muted">这里只用来学习：在电脑上导入、做好课，再用电脑上的「发送到 VPS」发过来。</div><div id="jobs"></div>`}
+    <div class="section-title">新建 <span class="n">做好的同时也是一节听力课，成品都能下载到本地</span></div>
+    <div class="flows">
+      ${flow('audio', 'audio', ['英文音频', '带时间的字幕', '中文配音'], '识别出每一句英文和它的时间，导出字幕；再按同样的时间生成中文音频', '导入音频')}
+      ${flow('doc', 'doc', ['文档 / 文字', '朗读音频', '下载到本地'], 'PDF、Word、EPUB、TXT 或粘贴的文字，AI 朗读成 MP3，单课或整篇下载', '文档转音频')}
+    </div>
+    ${S.status && !st.ffmpeg ? ffmpegCard() : ''}
+    <div id="newPanel"></div>
+    <div id="jobs"></div>
     <div class="section-title">我的课程 ${S.lessons.length ? `<span class="n">${S.lessons.length}</span>` : ''}</div>
     ${S.lessons.length ? '' : `<div class="empty">还没有课。上面选一种：导入英文音频，或把英文文档转成音频。</div>`}
     ${[...groups].map(([g, ls]) => `<div class="list">
@@ -186,7 +193,7 @@ function renderLibrary() {
   loadToday()
   renderVps()
   app.querySelectorAll('.lrow').forEach(el => { el.onclick = () => go(`#/l/${el.dataset.id}`) })
-  if (!canImport) return
+  bindFfmpeg()
   app.querySelectorAll('[data-new]').forEach(b => {
     b.onclick = () => {
       const t = store.get('newType', '') === b.dataset.new ? '' : b.dataset.new // 再点一次收起
@@ -198,10 +205,41 @@ function renderLibrary() {
   renderNewPanel(type)
 }
 
+/** 缺 ffmpeg（处理音频要用）：告诉用户在自己电脑上怎么装，装好点「重新检查」 */
+function ffmpegCard() {
+  const p = (S.status && S.status.platform) || ''
+  const cmd = p === 'win32' ? 'winget install --id Gyan.FFmpeg -e' : p === 'darwin' ? 'brew install ffmpeg' : 'sudo apt install ffmpeg'
+  const where = p === 'win32' ? '开始菜单里打开「终端」（或 PowerShell）' : '打开「终端」'
+  return `<div class="card warn-card" id="ffmpegCard">
+    <b>还差一步：装 ffmpeg</b>
+    <div class="faint" style="margin:2px 0 6px">导入音频、文档转音频、生成配音都要用它处理声音（免费开源，装一次就好）。${where}，运行：</div>
+    <div class="row nowrap"><code class="cmd grow">${esc(cmd)}</code><button class="btn ghost small" id="ffCopy">复制</button></div>
+    <div class="row" style="margin-top:6px"><button class="btn small" id="ffRecheck">装好了，重新检查</button>
+      <span class="faint">${p === 'darwin' ? '没有 brew 的话先装 Homebrew（brew.sh）。' : p === 'win32' ? '还是找不到的话，完全退出 DSH 再打开。' : ''}</span></div>
+  </div>`
+}
+function bindFfmpeg() {
+  const cp = $('#ffCopy')
+  if (cp) cp.onclick = () => copy($('#ffmpegCard code').textContent)
+  const re = $('#ffRecheck')
+  if (re) re.onclick = async () => {
+    re.disabled = true
+    try { S.status = await api('status') } catch { /* 照旧 */ }
+    if (S.status && S.status.ffmpeg) toast('找到 ffmpeg 了，可以导入了')
+    else toast('还是没找到 ffmpeg')
+    renderLibrary()
+  }
+}
+
 /** 新建课程：展开所选的那种 */
 function renderNewPanel(type) {
   const box = $('#newPanel')
   if (!box) return
+  if (type && jumpNew === type) {
+    jumpNew = ''
+    const el = app.querySelector(`[data-new="${type}"]`)
+    if (el) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
+  }
   if (type === 'audio') return newAudioPanel(box)
   if (type === 'doc') return newDocPanel(box)
   box.innerHTML = ''

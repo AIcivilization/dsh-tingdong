@@ -158,6 +158,8 @@ details > summary::-webkit-details-marker { display: none; }
 .flow .cta { color: var(--accent); font-size: 12px; white-space: nowrap; }
 .flow.on .cta { font-weight: 600; }
 #newPanel .card { margin: 8px 0 0; }
+.warn-card { margin: 8px 0 0; border-color: rgba(201, 138, 18, .45); background: linear-gradient(rgba(201, 138, 18, .07), rgba(201, 138, 18, .07)), var(--card); }
+.warn-card > b { color: var(--mid); }
 #jobs:not(:empty) { margin-top: 8px; }
 .job + .job { margin-top: 6px; }
 .job .bar { margin-top: 3px; }

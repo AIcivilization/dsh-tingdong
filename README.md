@@ -17,7 +17,7 @@ dsh plugin --profile desktop add github:AIcivilization/dsh-tingdong   # 源码�
 ```
 
 - **能力分类**：工具与能力（英语听力学习）
-- **运行要求**：Node.js ≥ 20；DSH web / desktop profile；解码 MP3 需要 [ffmpeg](https://ffmpeg.org)（Mac：`brew install ffmpeg`）
+- **运行要求**：Node.js ≥ 20；DSH web / desktop profile；处理音频需要 [ffmpeg](https://ffmpeg.org)（Windows：`winget install --id Gyan.FFmpeg -e`；Mac：`brew install ffmpeg`；Linux：`sudo apt install ffmpeg`）。没装时面板首页会提示怎么装，装好点「重新检查」
 - **许可证**：[MIT](LICENSE)
 - **数据边界**：课程和学习进度都在本机 `~/.dsh/dsh-tingdong/`；识别用 DSH 自带语音输入模型（音频不上传）；讲解和朗读用你在 DSH 里选的大模型；Edge 语音组件需联网（文字会发到微软服务器，详见下方导出说明）
 
@@ -84,11 +84,13 @@ dsh plugin --profile desktop add github:AIcivilization/dsh-tingdong   # 源码�
 
 在 DSH 对话里也可以直接说：「把 /Volumes/…/CD4 导入听懂」「把这份 PDF 整理后导入听懂」「我这课哪些句子总听不懂？给我讲讲」——插件给 AI 注册了 `tingdong_import`、`tingdong_import_text`、`tingdong_lessons`、`tingdong_sentences` 四个工具。
 
+**声音组件**：「设置 → 听懂 → 声音组件」里能直接安装本机 Ming（中文配音，Apple 芯片的 Mac；Windows 暂不支持）和微软 Edge 语音组件，显示安装进度。
+
 **更新 / 卸载**：在 DSH 的「设置 → 听懂」里。打开时自动查 npm 上有没有新版本；有就出现「更新到 vX」，点一下由 DSH 的插件管理器装好（和插件市场同一套机制），重启 DSH 生效。「卸载」会先确认，只移除插件，课程和学习进度留在 `~/.dsh/dsh-tingdong`。学习面板首页标题旁显示版本号，有新版本时会提醒。
 
 ## 安装
 
-需要 [ffmpeg](https://ffmpeg.org)（解码 MP3）：Mac 上 `brew install ffmpeg`。
+需要 [ffmpeg](https://ffmpeg.org)（处理音频）：Windows 上在 PowerShell 里 `winget install --id Gyan.FFmpeg -e`，Mac 上 `brew install ffmpeg`。
 
 装进 DSH（把 `desktop` 换成你的 profile 名；先完全退出 DSH）：
 
@@ -96,7 +98,7 @@ dsh plugin --profile desktop add github:AIcivilization/dsh-tingdong   # 源码�
 dsh plugin --profile desktop add dsh-tingdong
 ```
 
-重新打开 DSH，在对话页打开右侧栏，选「听懂 · 英文听力」。设置里的「听懂」分区会显示 ffmpeg、识别模型、翻译模型是否就绪。
+重新打开 DSH，在对话页打开右侧栏，「开始」里有两张卡片：「听懂 · 英文听力」和「文档转音频」（直接展开文档导入）。设置里的「听懂」分区会显示 ffmpeg、识别模型、翻译模型是否就绪。
 
 ### 可选配置
 
